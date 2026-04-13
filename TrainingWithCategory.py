@@ -79,24 +79,19 @@ trainer = Seq2SeqTrainer(
 print("Старт обучения...")
 trainer.train()
 
-# Сохраняем готовую модель в новую папку!
+
 trainer.save_model("./my_smart_qg_model_2.1")
 tokenizer.save_pretrained("./my_smart_qg_model_2.1")
 
-# --- 6. Проверка ---
 print("\n--- Проверка модели ---")
-# Проверяем модель с учетом НОВОЙ структуры (с Категорией)
 test_input = "Сгенерируй вопрос: Категория: НАУКА_И_ИСКУССТВО, Предикат: запустить, Агент: Илон Маск, Пациент: ракету Falcon Heavy, Время: в 2018 году"
 
 inputs = tokenizer(test_input, return_tensors="pt").to(model.device)
 outputs = model.generate(
     **inputs,
     max_length=64,
-    num_beams=4,
-    do_sample=True,          # Включаем разнообразие
-    temperature=0.7,         # Добавляем "креативности"
-    top_p=0.9,               # Отсекаем бред
-    repetition_penalty=1.2,  # Штраф за повторы слов
+    num_beams=5,  # Увеличим лучи до 5 для лучшего поиска связей
+    no_repeat_ngram_size=2,  # Запрещаем повторять одни и те же фразы подряд
     early_stopping=True,
     return_dict_in_generate=True,
     output_scores=True
@@ -107,7 +102,6 @@ generated_tokens = outputs.sequences
 # 3. Декодируем текст
 generated_question = tokenizer.decode(generated_tokens[0], skip_special_tokens=True)
 
-# 4. ВЫЧИСЛЕНИЕ УВЕРЕННОСТИ (Точности)
 # Вытаскиваем логарифмы вероятностей (transition scores)
 transition_scores = model.compute_transition_scores(
     generated_tokens, outputs.scores, outputs.beam_indices, normalize_logits=True
